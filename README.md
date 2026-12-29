@@ -254,8 +254,20 @@ See [`tdutil`] documentation for details.
 
 ## See also
 
-- [testify](https://github.com/stretchr/testify): a toolkit with common assertions and mocks that plays nicely with the standard library
-- [go-cmp](https://github.com/google/go-cmp): package for comparing Go values in tests
+How do you check a result in a Go test?
+
+| Package | Example | How a mismatch is reported |
+| --- | --- | --- |
+| [go-test/deep](https://github.com/go-test/deep) | `deep.Equal(got, want)` | Returns a slice of differences for the caller to report (nil for a match). |
+| [go-cmp](https://github.com/google/go-cmp) | `cmp.Diff(want, got)` | Returns a diff string for the caller to report (empty for a match). |
+| [testify/assert](https://github.com/stretchr/testify/tree/master/assert) | `assert.Equal(t, want, got)` | Reports the failure through `t` and returns false. |
+| go-testdeep | `td.Cmp(t, got, want)` | Reports the failure through `t` and returns false. |
+
+With go-testdeep, the expected value can also describe a condition.
+For example, if a function returns an HTTP status code, use
+`td.Cmp(t, got, td.Between(200, 299))` to accept any successful status.
+The [Synopsis](#synopsis) shows how to apply the same operator to a
+single field inside a struct.
 
 
 ## License
