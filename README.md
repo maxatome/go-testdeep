@@ -263,11 +263,78 @@ How do you check a result in a Go test?
 | [testify/assert](https://github.com/stretchr/testify/tree/master/assert) | `assert.Equal(t, want, got)` | Reports the failure through `t` and returns false. |
 | go-testdeep | `td.Cmp(t, got, want)` | Reports the failure through `t` and returns false. |
 
-With go-testdeep, the expected value can also describe a condition.
-For example, if a function returns an HTTP status code, use
-`td.Cmp(t, got, td.Between(200, 299))` to accept any successful status.
-The [Synopsis](#synopsis) shows how to apply the same operator to a
-single field inside a struct.
+### What does a failing comparison look like?
+
+Suppose a test in package `comparison` receives a 503 instead of a 200:
+
+```go
+type Response struct{ Status int }
+got, want := Response{503}, Response{200}
+```
+
+Here are excerpts from the four calls above, with paths and stack
+traces omitted and spacing normalized.
+
+**go-test/deep** — printing the returned slice shows the field and
+both values, in argument order:
+
+```text
+[Status: 503 != 200]
+```
+
+**go-cmp** — the returned diff marks the expected value with `-`
+and the actual value with `+`:
+
+```text
+  comparison.Response{
+-     Status: 200,
++     Status: 503,
+  }
+```
+
+**testify/assert** — the failure includes both structs and a diff:
+
+```text
+Error: Not equal:
+       expected: comparison.Response{Status:200}
+       actual  : comparison.Response{Status:503}
+
+       Diff:
+       --- Expected
+       +++ Actual
+       @@ -1,3 +1,3 @@
+        (comparison.Response) {
+       - Status: (int) 200
+       + Status: (int) 503
+        }
+```
+
+**go-testdeep** — the failure identifies the field by its path:
+
+```text
+DATA.Status: values differ
+         got: 503
+    expected: 200
+```
+
+If any successful HTTP response is acceptable, express that condition
+on the field itself:
+
+```go
+td.Cmp(t, got, td.Struct(Response{}, td.StructFields{
+    "Status": td.Between(200, 299),
+}))
+```
+
+The failure now shows the condition that was violated:
+
+```text
+DATA.Status: values differ
+         got: 503
+    expected: 200 ≤ got ≤ 299
+```
+
+See the [Synopsis](#synopsis) for more examples.
 
 
 ## License
